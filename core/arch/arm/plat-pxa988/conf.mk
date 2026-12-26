@@ -32,6 +32,13 @@ $(call force,CFG_RPMB_RESET_FAT,n)
 $(call force,CFG_RPMB_ANNOUNCE_PROBE_CAP,n)
 $(call force,CFG_REE_FS,y)
 
+# The HUK and the random seed come from otp_rng.c, not from the zeroed defaults.
+CFG_INSECURE ?= n
+CFG_TEE_CORE_DEBUG ?= n
+CFG_TEE_CORE_LOG_LEVEL ?= 1
+CFG_TEE_TA_LOG_LEVEL ?= 1
+CFG_CORE_RODATA_NOEXEC ?= y
+
 CFG_TZDRAM_START ?= 0x16800000
 CFG_TZDRAM_SIZE ?= 0x00800000
 CFG_TEE_RAM_VA_SIZE ?= 0x00200000
