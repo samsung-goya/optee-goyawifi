@@ -20,7 +20,8 @@ register_phys_mem_pgdir(MEM_AREA_IO_SEC, PERIPH_BASE, CORE_MMU_PGDIR_SIZE);
 register_phys_mem_pgdir(MEM_AREA_IO_SEC,
 			ROUNDDOWN(APMU_BASE, CORE_MMU_PGDIR_SIZE),
 			CORE_MMU_PGDIR_SIZE);
-register_phys_mem_pgdir(MEM_AREA_IO_NSEC, RAM_LOG_BASE, RAM_LOG_SIZE);
+register_phys_mem_pgdir(MEM_AREA_IO_NSEC, PM_STATS_BASE,
+			RAM_LOG_BASE + RAM_LOG_SIZE - PM_STATS_BASE);
 
 /* DDR Linux may share: all but the CP, PM, ramoops, OP-TEE and fb areas */
 register_ddr(0x00200000, 0x05e00000);
@@ -78,7 +79,8 @@ void plat_primary_init_early(void)
 	io_setbits32(scu + SCU_CTRL, SCU_CTRL_INIT);
 
 	/* A core always leaves reset in Secure state: it must come to us. */
-	io_write32(pxa988_ciu_base() + CIU_WARM_RESET_VECTOR, TEE_LOAD_ADDR);
+	io_write32(pxa988_ciu_base() + CIU_WARM_RESET_VECTOR,
+		   (uint32_t)pxa988_warm_entry);
 	dsb();
 }
 

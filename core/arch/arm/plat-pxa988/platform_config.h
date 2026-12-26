@@ -28,7 +28,13 @@
 #define CIU_BASE			0xd4282c00
 #define CIU_WARM_RESET_VECTOR		0x0d8
 
+/* pxa988_resume_flag[] */
+#define PXA988_RESUME_L2_KEPT		1
+#define PXA988_RESUME_L2_LOST		2
+
 /* Reserved in the Linux device tree (pm@8000000) */
+/* Debug builds count suspends here: [cpu][state] {resumed, aborted} */
+#define PM_STATS_BASE			0x0808f000
 #define RAM_LOG_BASE			0x08090000
 #define RAM_LOG_SIZE			0x00010000
 
@@ -41,8 +47,13 @@
 #define PL310_AUX_CTRL_INIT		0x76c50001
 #define PL310_PREFETCH_CTRL_INIT	0x30000000
 #define PL310_POWER_CTRL_INIT		0x00000003
+/* As S-Boot leaves it: 0 to 0x7fffffff (DDR) goes to master port 1 */
+#define PL310_ADDR_FILTER_START		0xc00
+#define PL310_ADDR_FILTER_END		0xc04
+#define PL310_ADDR_FILTER_START_INIT	0x00000001
+#define PL310_ADDR_FILTER_END_INIT	0x7ff00000
 
-#define SCU_CTRL_INIT			0x00000001
+#define SCU_CTRL_INIT			0x00000021 /* enable, standby */
 #define SCU_INV_CTRL_INIT		0xffffffff
 #define SCU_SAC_CTRL_INIT		0x0000000f
 /* Non-secure gets the private and global timers, not the SCU itself */
