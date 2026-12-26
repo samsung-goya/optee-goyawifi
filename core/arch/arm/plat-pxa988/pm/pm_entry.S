@@ -31,6 +31,12 @@ UNWIND(	.cantunwind)
 	dsb
 	isb
 
+	/* Without the I-cache every instruction below is fetched from DDR. */
+	read_sctlr r1
+	orr	r1, r1, #(SCTLR_I | SCTLR_Z)
+	write_sctlr r1
+	isb
+
 	/* Invalidate the L1 D-cache: 32 KiB, 4 ways, 256 sets */
 	write_csselr r0
 	isb
@@ -50,6 +56,7 @@ UNWIND(	.cantunwind)
 	 */
 	ldr	r2, =pxa988_resume_lock
 	mov	r1, #1
+	dmb				/* Cortex-A9 erratum 782772 */
 3:	ldrex	r0, [r2]
 	teq	r0, #0
 	wfene
