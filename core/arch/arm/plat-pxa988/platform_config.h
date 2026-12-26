@@ -36,6 +36,13 @@
 #define APMU_COREn_WAKEUP_CTL(n)	(0x12c + 4 * (n))
 
 #define CIU_BASE			0xd4282c00
+/*
+ * The Non-secure world cannot write these two. The debug enables can be cleared
+ * but not set again until the next reset.
+ */
+#define CIU_CORE_CONF(n)		(0x0d0 + 0x10 * (n))
+#define CIU_CORE_CONF_SPIDEN		0x01000000
+#define CIU_CORE_CONF_SPNIDEN		0x00800000
 #define CIU_WARM_RESET_VECTOR		0x0d8
 
 /* pxa988_resume_flag[] */

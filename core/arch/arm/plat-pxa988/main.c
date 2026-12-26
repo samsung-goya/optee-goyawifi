@@ -70,6 +70,7 @@ unsigned long plat_get_freq(void)
 void plat_primary_init_early(void)
 {
 	vaddr_t scu = pxa988_scu_base();
+	size_t n = 0;
 
 	io_write32(scu + SCU_INV_SEC, SCU_INV_CTRL_INIT);
 	io_write32(scu + SCU_SAC, SCU_SAC_CTRL_INIT);
@@ -77,6 +78,11 @@ void plat_primary_init_early(void)
 	/* Erratum 764369, as in Linux scu_enable() */
 	io_setbits32(scu + SCU_ERRATA744369, 1);
 	io_setbits32(scu + SCU_CTRL, SCU_CTRL_INIT);
+
+	/* No debugging or tracing of the Secure world */
+	for (n = 0; n < CFG_TEE_CORE_NB_CORE; n++)
+		io_clrbits32(pxa988_ciu_base() + CIU_CORE_CONF(n),
+			     CIU_CORE_CONF_SPIDEN | CIU_CORE_CONF_SPNIDEN);
 
 	/* A core always leaves reset in Secure state: it must come to us. */
 	io_write32(pxa988_ciu_base() + CIU_WARM_RESET_VECTOR,
