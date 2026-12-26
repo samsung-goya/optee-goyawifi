@@ -21,7 +21,17 @@
 #define GICC_BASE			0xd1dfe100
 #define GICD_BASE			0xd1dff000
 
+/* Fuses, read only */
+#define GEU_BASE			0xd4201000
+#define GEU_MAINFUSE_31_00		0x410
+#define GEU_MAINFUSE_63_32		0x414
+#define GEU_MAINFUSE_95_64		0x418
+#define GEU_UID_H			0x48c
+#define GEU_UID_L			0x4a8
+
 #define APMU_BASE			0xd4282800
+#define APMU_GEU			0x068
+#define APMU_GEU_CLK_EN			0x00000009
 #define APMU_CC2_AP			0x100
 #define APMU_COREn_WAKEUP_CTL(n)	(0x12c + 4 * (n))
 
