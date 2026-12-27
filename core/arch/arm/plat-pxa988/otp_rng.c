@@ -64,8 +64,9 @@ static TEE_Result sha256_start(void **ctx)
 }
 
 /*
- * The key is unique to this chip but not secret: the PXA988 has no documented
- * secret fuses, and the Non-secure world can read the chip ID too.
+ * The key is unique to this chip but not secret: the Non-secure world can read
+ * the chip ID too. The built-in key of the GEU (RKEK) would be no better, as
+ * the Non-secure world can also encrypt with it.
  */
 TEE_Result tee_otp_get_hw_unique_key(struct tee_hw_unique_key *hwkey)
 {
@@ -101,8 +102,9 @@ static uint32_t read_ccnt(void)
 }
 
 /*
- * There is no hardware RNG. Time uncached DDR reads with the cycle counter:
- * they collide with the refresh, which runs from another PLL. Knowing the
+ * The hardware RNG in the GEU is not used: its output repeats a lot. Time
+ * uncached DDR reads with the cycle counter instead: they collide with the
+ * refresh, which runs from another PLL. Knowing the
  * samples of two boots predicts about 3 in 4 of another, some 0.4 bit each.
  * Take far more than that needs.
  */
