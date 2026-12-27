@@ -9,6 +9,7 @@
 #include <io.h>
 #include <kernel/boot.h>
 #include <kernel/misc.h>
+#include <kernel/panic.h>
 #include <kernel/tz_ssvce_def.h>
 #include <kernel/tz_ssvce_pl310.h>
 #include <mm/core_memprot.h>
@@ -20,6 +21,7 @@ register_phys_mem_pgdir(MEM_AREA_IO_SEC, PERIPH_BASE, CORE_MMU_PGDIR_SIZE);
 register_phys_mem_pgdir(MEM_AREA_IO_SEC,
 			ROUNDDOWN(APMU_BASE, CORE_MMU_PGDIR_SIZE),
 			CORE_MMU_PGDIR_SIZE);
+register_phys_mem_pgdir(MEM_AREA_IO_SEC, DMCU_BASE, CORE_MMU_PGDIR_SIZE);
 register_phys_mem_pgdir(MEM_AREA_IO_NSEC, PM_STATS_BASE,
 			RAM_LOG_BASE + RAM_LOG_SIZE - PM_STATS_BASE);
 
@@ -67,6 +69,44 @@ unsigned long plat_get_freq(void)
 	return 1205000000;
 }
 
+static vaddr_t dmcu_base(void)
+{
+	static struct io_pa_va base = { .pa = DMCU_BASE };
+
+	return io_pa_or_va_secure(&base, SMALL_PAGE_SIZE);
+}
+
+/*
+ * Keep Linux out of the memory of OP-TEE. This only stops the CPUs: the DMA
+ * controller counts as Secure on this chip, whoever programs it.
+ */
+static void protect_ddr(void)
+{
+	vaddr_t dmcu = dmcu_base();
+
+	COMPILE_TIME_ASSERT(!(CFG_TZDRAM_START & 0xfffff));
+	COMPILE_TIME_ASSERT(!(CFG_TZDRAM_SIZE & 0xfffff));
+
+	io_write32(dmcu + DMCU_TZ_SEL, 0);
+	io_write32(dmcu + DMCU_TZ_RANGE0,
+		   DMCU_TZ_RANGE(CFG_TZDRAM_START, CFG_TZDRAM_SIZE));
+	io_write32(dmcu + DMCU_TZ_RANGE1, 0);
+	io_write32(dmcu + DMCU_TZ_PERM,
+		   DMCU_TZ_PERM_EN | DMCU_TZ_PERM_NS_NONE(1));
+	io_write32(dmcu + DMCU_TZ_SEL, DMCU_TZ_SEL_LOCK);
+	dsb();
+	io_clrbits32(pxa988_ciu_base() + CIU_MC_CONF, CIU_MC_CONF_TZ_BYPASS);
+	dsb();
+
+	if (io_read32(dmcu + DMCU_TZ_RANGE0) !=
+	    DMCU_TZ_RANGE(CFG_TZDRAM_START, CFG_TZDRAM_SIZE) ||
+	    io_read32(dmcu + DMCU_TZ_PERM) !=
+	    (DMCU_TZ_PERM_EN | DMCU_TZ_PERM_NS_NONE(1)) ||
+	    io_read32(dmcu + DMCU_TZ_SEL) != DMCU_TZ_SEL_LOCK ||
+	    io_read32(pxa988_ciu_base() + CIU_MC_CONF) & CIU_MC_CONF_TZ_BYPASS)
+		panic();
+}
+
 void plat_primary_init_early(void)
 {
 	vaddr_t scu = pxa988_scu_base();
@@ -78,6 +118,8 @@ void plat_primary_init_early(void)
 	/* Erratum 764369, as in Linux scu_enable() */
 	io_setbits32(scu + SCU_ERRATA744369, 1);
 	io_setbits32(scu + SCU_CTRL, SCU_CTRL_INIT);
+
+	protect_ddr();
 
 	/* No debugging or tracing of the Secure world */
 	for (n = 0; n < CFG_TEE_CORE_NB_CORE; n++)

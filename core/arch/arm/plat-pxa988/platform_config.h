@@ -21,6 +21,21 @@
 #define GICC_BASE			0xd1dfe100
 #define GICD_BASE			0xd1dff000
 
+/*
+ * DDR firewall. Region 0 is all memory outside the other regions. A region has
+ * a start and a size in MiB. The lock holds until the next reset.
+ */
+#define DMCU_BASE			0xc0100000
+#define DMCU_TZ_SEL			0x120
+#define DMCU_TZ_SEL_LOCK		0x80000000
+#define DMCU_TZ_RANGE0			0x124
+#define DMCU_TZ_RANGE(start, size)	(SHIFT_U32((size) >> 20, 20) | \
+					 SHIFT_U32((start) >> 20, 4))
+#define DMCU_TZ_RANGE1			0x128
+#define DMCU_TZ_PERM			0x12c
+#define DMCU_TZ_PERM_EN			0x80000000
+#define DMCU_TZ_PERM_NS_NONE(region)	SHIFT_U32(3, 3 * (region))
+
 /* Fuses, read only */
 #define GEU_BASE			0xd4201000
 #define GEU_MAINFUSE_31_00		0x410
@@ -37,9 +52,12 @@
 
 #define CIU_BASE			0xd4282c00
 /*
- * The Non-secure world cannot write these two. The debug enables can be cleared
+ * The Non-secure world cannot write these. The debug enables can be cleared
  * but not set again until the next reset.
  */
+#define CIU_MC_CONF			0x040
+/* The firewall ignores its rules while this is set, as S-Boot leaves it */
+#define CIU_MC_CONF_TZ_BYPASS		0x00000008
 #define CIU_CORE_CONF(n)		(0x0d0 + 0x10 * (n))
 #define CIU_CORE_CONF_SPIDEN		0x01000000
 #define CIU_CORE_CONF_SPNIDEN		0x00800000
