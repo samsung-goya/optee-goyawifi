@@ -5,6 +5,7 @@
 
 #include <arm32.h>
 #include <arm32_macros.S>
+#include <arm32_macros_cortex_a9.S>
 #include <asm.S>
 #include <kernel/tz_ssvce_def.h>
 #include <platform_config.h>
@@ -20,6 +21,16 @@ FUNC plat_cpu_reset_early , :
 	/* MMU and caches off */
 	mov	r0, #0
 	write_sctlr r0
+	isb
+
+	/*
+	 * Cortex-A9 erratum 794072: bit 4 makes DMB behave as DSB. Writable in
+	 * Secure state only. Bit 22, for the very rare 845369, is left clear:
+	 * it makes a large memset() more than 6 times slower.
+	 */
+	read_diag r0
+	orr	r0, r0, #(1 << 4)
+	write_diag r0
 	isb
 
 	/*
